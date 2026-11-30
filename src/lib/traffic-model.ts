@@ -21,6 +21,8 @@ export type Traffic = {
   current: { visitors: number; views: number };
   /** The same number of days just before, to compare. */
   previous: { visitors: number; views: number };
+  /** Visitors on each of those earlier days, oldest first: drawn under the period's own line. */
+  previousDays: number[];
   today: { visitors: number; views: number };
   lastVisitAt: Date | null;
 };
@@ -75,6 +77,7 @@ export function summarize(rows: (TrafficDay & { lastVisitAt: Date })[], today: s
     days: recent.map((date) => ({ date, visitors: byDay.get(date)?.visitors ?? 0, views: byDay.get(date)?.views ?? 0 })),
     current: sum(recent),
     previous: sum(both.slice(0, span)),
+    previousDays: both.slice(0, span).map((date) => byDay.get(date)?.visitors ?? 0),
     today: sum([today]),
     lastVisitAt: rows.reduce<Date | null>((latest, r) => (!latest || r.lastVisitAt > latest ? r.lastVisitAt : latest), null),
   };

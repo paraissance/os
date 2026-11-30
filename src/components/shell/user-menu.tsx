@@ -43,6 +43,30 @@ export async function UserMenu() {
   );
 }
 
+/** Initials in a black disc on a white rim, top right; opens Settings. */
+export async function UserAvatar() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const initials = user.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+  return (
+    <Link
+      href="/settings"
+      title={`${user.name} · Settings`}
+      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-paper p-0.5 shadow-[0_10px_24px_-12px_var(--color-shade)] ring-1 ring-edge transition-transform duration-200 hover:scale-105"
+    >
+      <span className="flex size-full items-center justify-center rounded-full bg-ink text-xs font-bold tracking-wide text-paper">
+        {initials || "J"}
+        <span className="sr-only"> Settings</span>
+      </span>
+    </Link>
+  );
+}
+
 export function UserMenuSkeleton() {
   return (
     <div className="flex items-center gap-3 py-1.5 pl-1.5 pr-4 lg:rail:p-1.5">

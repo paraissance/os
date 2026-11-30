@@ -70,7 +70,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/">["searchPara
     </Suspense>
   ) : (
     <>
-      <section className="hero shine mb-8 animate-rise rounded-3xl p-6 sm:p-10">
+      <section className="hero shine mb-6 animate-rise rounded-3xl p-6 sm:p-10">
         <Suspense fallback={<div aria-hidden="true" className="mb-6 h-32 animate-shimmer rounded-2xl bg-white/10" />}>
           <Greeting />
         </Suspense>

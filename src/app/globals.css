@@ -2,9 +2,9 @@
 
 /*
  * JodyOS: black and white, soft and calm, in a light and a dark theme. Space
- * and type do the work: rounded cards on a quieter page instead of boxes,
- * hairlines only where rows need separating. Greys used for text stay at or
- * above 4.5:1 on the page and on cards. Status is carried by words and shape;
+ * and type do the work: frosted glass cards over a page of soft silk folds,
+ * white cards set on the glass, hairlines only where rows need separating.
+ * Greys used for text stay at or above 4.5:1 on the page and on cards. Status is carried by words and shape;
  * the one place colour joins in is a website's live check (green live, red a
  * problem), always with words too. Motion is short and quiet, and switches
  * off for anyone who asks for reduced motion.
@@ -13,14 +13,19 @@
  */
 @theme {
   --color-ink: #000000;
-  --color-paper: #ffffff; /* the page, pure white, and insets on a card */
+  --color-paper: #ffffff; /* white cards set on the glass, insets, fields, the sidebar */
+  --color-silk: #eeeeee; /* the page, under its folds of light and shade */
+  --color-silk-light: rgb(255 255 255 / 0.95);
+  --color-silk-shade: rgb(0 0 0 / 0.05);
   --color-live: #137a3a; /* 5:1 on a card */
   --color-down: #b91c1c; /* 5.9:1 on a card */
-  --color-muted: #545454; /* 6.9:1 on a card */
-  --color-subtle: #6b6b6b; /* 4.9:1 on a card */
-  --color-line: #8c8c8c; /* 3:1 on a card: input and control outlines */
+  --color-muted: #545454; /* 5:1 on the darkest fold of the page, more on a card */
+  --color-subtle: #5f5f5f; /* 4.5:1 on the darkest fold, more on a card */
+  --color-line: #888888; /* 3:1 on a card: input and control outlines */
   --color-hair: #e3e3e3; /* row dividers (decorative) */
-  --color-wash: #f5f5f5; /* cards and surfaces: just enough grey to stand off the white page */
+  --color-wash: rgb(255 255 255 / 0.6); /* frosted glass: cards and surfaces over the page */
+  --color-edge: rgb(255 255 255 / 0.85); /* the bright rim of glass */
+  --color-shade: rgb(0 0 0 / 0.12); /* the soft shadow under glass */
   --color-mist: #e8e8e8; /* hover on a surface, skeletons */
   --color-hero: #000000; /* the dashboard's hero card, dark in both themes */
   --color-hero-glow: #3d3d3d;
@@ -192,13 +197,18 @@
     color-scheme: dark;
     --color-ink: #ffffff;
     --color-paper: #0b0b0b;
+    --color-silk: #0b0b0b;
+    --color-silk-light: rgb(255 255 255 / 0.07);
+    --color-silk-shade: rgb(0 0 0 / 0.6);
+    --color-edge: rgb(255 255 255 / 0.08);
+    --color-shade: rgb(0 0 0 / 0.6);
     --color-live: #4ade80; /* 10:1 on a card */
     --color-down: #f87171; /* 6.6:1 on a card */
     --color-muted: #b3b3b3; /* 8.4:1 on a card */
     --color-subtle: #999999; /* 6.2:1 on a card */
     --color-line: #737373; /* 3.6:1 on a card */
     --color-hair: #2a2a2a;
-    --color-wash: #181818;
+    --color-wash: rgb(255 255 255 / 0.06);
     --color-mist: #262626;
     --color-hero: #141414;
     --color-hero-glow: #3d3d3d;
@@ -213,18 +223,46 @@
   }
 
   html {
-    background: var(--color-paper);
+    background: var(--color-silk);
     scrollbar-width: thin;
     scrollbar-color: var(--color-line) transparent;
   }
 
   body {
     min-height: 100dvh;
-    background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: "ss01";
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* The silk behind the glass: soft diagonal folds of light and shade that stay put while the page scrolls. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 50% at 10% 0%, var(--color-silk-light), transparent 70%),
+      linear-gradient(
+        120deg,
+        transparent 8%,
+        var(--color-silk-light) 22%,
+        transparent 36%,
+        var(--color-silk-shade) 50%,
+        transparent 62%,
+        var(--color-silk-light) 76%,
+        transparent 90%
+      ),
+      radial-gradient(45% 40% at 95% 100%, var(--color-silk-shade), transparent 70%);
+  }
+
+  /* Glass: a bright rim and a soft shadow keep every frosted surface standing off the silk, wherever it sits. */
+  .bg-wash {
+    box-shadow:
+      inset 0 0 0 1px var(--color-edge),
+      0 16px 40px -24px var(--color-shade);
   }
 
   ::selection {

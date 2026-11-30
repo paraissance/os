@@ -261,7 +261,7 @@ function SidebarContent({ userSlot, rail, onNavigate }: NavProps & { userSlot?: 
   );
 }
 
-export function AppShell({ children, userSlot }: { children: ReactNode; userSlot: ReactNode }) {
+export function AppShell({ children, userSlot, avatarSlot }: { children: ReactNode; userSlot: ReactNode; avatarSlot?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const rail = useSyncExternalStore(onShellChange, railClosed, () => false);
   const dark = useSyncExternalStore(onShellChange, isDark, () => false);
@@ -306,8 +306,9 @@ export function AppShell({ children, userSlot }: { children: ReactNode; userSlot
 
   return (
     <div className="min-h-dvh">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-hair bg-paper transition-[width] duration-500 ease-out-soft lg:block lg:rail:w-20">
-        <div className="h-full overflow-hidden">
+      {/* A white panel floating on the silk. */}
+      <aside className="fixed inset-y-3 left-3 z-30 hidden w-64 rounded-3xl bg-paper shadow-[0_24px_60px_-32px_var(--color-shade)] ring-1 ring-edge transition-[width] duration-500 ease-out-soft lg:block lg:rail:w-20">
+        <div className="h-full overflow-hidden rounded-3xl">
           <SidebarContent rail={rail} userSlot={userSlot} />
         </div>
         <button
@@ -324,7 +325,7 @@ export function AppShell({ children, userSlot }: { children: ReactNode; userSlot
         </button>
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-hair bg-paper/90 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-edge bg-silk/70 px-4 backdrop-blur-xl lg:hidden">
         <Link href="/" aria-label="JodyOS dashboard">
           <Wordmark />
         </Link>
@@ -366,15 +367,16 @@ export function AppShell({ children, userSlot }: { children: ReactNode; userSlot
         </div>
       ) : null}
 
-      <div className="transition-[padding] duration-500 ease-out-soft lg:pl-64 lg:rail:pl-20">
-        {/* Equal side columns keep the pills in the middle. */}
-        <header className="sticky top-0 z-20 hidden h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 bg-paper/85 px-6 backdrop-blur lg:grid">
+      <div className="transition-[padding] duration-500 ease-out-soft lg:pl-[17rem] lg:rail:pl-24">
+        {/* Equal side columns keep the pills in the middle. The bar is silk too, so it only shows as a blur when the page scrolls under it. */}
+        <header className="sticky top-0 z-20 hidden h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 bg-silk/60 px-6 backdrop-blur-xl lg:grid">
           <Suspense fallback={<TopNav activePath={null} />}>
             <ActiveTopNav />
           </Suspense>
           <div className="col-start-3 flex items-center justify-end gap-2">
             <AskButton />
             <ThemeToggle />
+            {avatarSlot}
           </div>
         </header>
         {/* A size container: dense grids go by the room they really have, which the open sidebar takes from. */}

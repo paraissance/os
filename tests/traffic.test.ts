@@ -80,6 +80,8 @@ describe("traffic counts", () => {
     expect(t.days.map((d) => d.date)).toEqual(["2026-10-09", "2026-10-10", "2026-10-11", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15"]);
     expect(t.current).toEqual({ visitors: 2, views: 4 });
     expect(t.previous).toEqual({ visitors: 3, views: 6 });
+    // 2 to 8 October, oldest first: the 5th is the fourth day.
+    expect(t.previousDays).toEqual([0, 0, 0, 3, 0, 0, 0]);
   });
 
   it("reads ?days= as 7 unless it's exactly 30", () => {

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/shell/app-shell";
-import { UserMenu, UserMenuSkeleton } from "@/components/shell/user-menu";
+import { UserAvatar, UserMenu, UserMenuSkeleton } from "@/components/shell/user-menu";
+import { Skeleton } from "@/components/ui/primitives";
 
 /**
  * The authenticated shell. The sidebar is static and prerendered; only the
@@ -13,6 +14,11 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       userSlot={
         <Suspense fallback={<UserMenuSkeleton />}>
           <UserMenu />
+        </Suspense>
+      }
+      avatarSlot={
+        <Suspense fallback={<Skeleton className="size-10 rounded-full" />}>
+          <UserAvatar />
         </Suspense>
       }
     >
