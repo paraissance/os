@@ -1,4 +1,5 @@
 import { formatDay, percentChange } from "@/lib/os-analytics";
+import { smoothPath } from "@/lib/smooth-path";
 import { cx } from "@/components/ui/primitives";
 
 /** "↑ 40%" / "↓ 20%" / "new" against the previous period, as a small pill. */
@@ -21,15 +22,14 @@ export function Delta({ current, previous, days = 30, className }: { current: nu
   );
 }
 
-/** The shape of a month in small bars, beside its total. The number carries the meaning, so screen readers skip this. */
-export function Sparkline({ values }: { values: number[] }) {
+/** The period's shape as a soft line over a faint fill; it stretches to the box it is given. The number carries the meaning, so screen readers skip this. */
+export function Sparkline({ values, className }: { values: number[]; className?: string }) {
   const max = Math.max(1, ...values);
+  const line = smoothPath(values.map((v, i) => [values.length > 1 ? (i / (values.length - 1)) * 100 : 50, 31 - (v / max) * 26]));
   return (
-    <svg viewBox={`0 0 ${values.length * 3} 20`} preserveAspectRatio="none" aria-hidden="true" className="h-5 min-w-0 flex-1">
-      {values.map((v, i) => {
-        const h = v ? Math.max(3, (v / max) * 20) : 1.5;
-        return <rect key={i} x={i * 3} y={20 - h} width={2} height={h} rx={0.5} fill="currentColor" opacity={v ? 1 : 0.2} />;
-      })}
+    <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className={cx("block", className)}>
+      <path d={`${line} L100,32 L0,32 Z`} fill="currentColor" fillOpacity="0.08" />
+      <path d={line} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

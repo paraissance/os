@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Suspense, cache, type ReactNode } from "react";
+import { Suspense, cache } from "react";
 import { requireUser } from "@/lib/auth/current-user";
 import { businessHref } from "@/lib/business-href";
-import { bookAttention, sortAttention, type Attention } from "@/lib/business-model";
+import { bookAttention, sortAttention, type Attention, type BusinessRecord } from "@/lib/business-model";
 import { shortUrl } from "@/lib/business-view";
 import { loadBook } from "@/lib/businesses";
 import { requestNow } from "@/lib/clock";
@@ -12,7 +12,7 @@ import { listBusinesses, liveListAttention, settle } from "@/lib/os-analytics";
 import { getSettings } from "@/lib/settings";
 import { checkSite, homeAddress } from "@/lib/site-check";
 import { loadAllTraffic } from "@/lib/traffic";
-import { SPANS, daysEnding, type Span } from "@/lib/traffic-model";
+import { SPANS, daysEnding, type Span, type Traffic } from "@/lib/traffic-model";
 import { Delta, Sparkline } from "@/components/business-bits";
 import { CountUp } from "@/components/motion/count-up";
 import { Icon } from "@/components/ui/icon";
@@ -79,13 +79,13 @@ async function Attention() {
   );
 }
 
-/** "Live" or "Problem" in a small white pill, the dot carrying the colour. */
-function SiteState({ state, title }: { state: "live" | "down" | "checking"; title?: string }) {
+/** "Live" or "Problem" in a small pill, the dot carrying the colour. `dark` is for the black card, where the words stay white. */
+function SiteState({ state, title, dark = false }: { state: "live" | "down" | "checking"; title?: string; dark?: boolean }) {
   return (
     <span
       className={cx(
-        "flex shrink-0 items-center gap-1.5 rounded-full bg-wash px-2.5 py-1 text-xs font-bold",
-        state === "live" ? "text-live" : state === "down" ? "text-down" : "text-muted",
+        "flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold",
+        dark ? "bg-white/10 text-white" : cx("bg-wash", state === "live" ? "text-live" : state === "down" ? "text-down" : "text-muted"),
       )}
       title={title}
     >
@@ -96,10 +96,10 @@ function SiteState({ state, title }: { state: "live" | "down" | "checking"; titl
 }
 
 /** Each card checks its own website, so one slow site never holds up the page or the other cards. */
-async function CardSite({ address }: { address: string }) {
+async function CardSite({ address, dark }: { address: string; dark?: boolean }) {
   await requireUser();
   const health = await siteHealth(address);
-  return health.live ? <SiteState state="live" /> : <SiteState state="down" title={health.problem ?? undefined} />;
+  return health.live ? <SiteState state="live" dark={dark} /> : <SiteState state="down" title={health.problem ?? undefined} dark={dark} />;
 }
 
 /** A ring cut into one piece per website: black for live, red for a problem. Its words sit beside it. */
@@ -226,6 +226,15 @@ async function BusinessCards({ span }: { span: Span }) {
   const leads = active.flatMap((b) => liveBySlug.get(b.slug) ?? []);
   const leadsNow = total(leads.map((l) => l.last30.leads));
 
+  // The business with the most visitors leads on a wide black card; the rest keep their order.
+  const visitorsOf = (b: (typeof active)[number]) => traffic.get(b.id)?.current.visitors ?? 0;
+  const top = active.length > 1 ? active.reduce((best, b) => (visitorsOf(b) > visitorsOf(best) ? b : best)) : null;
+  const featured = top && visitorsOf(top) > 0 ? top : null;
+  const cards = featured ? [featured, ...active.filter((b) => b !== featured)] : active;
+  // The last card takes up the empty places of its row, so every row ends full (the featured card is two wide).
+  const empty = (cols: number) => (cols - ((cards.length + (featured ? 1 : 0)) % cols)) % cols;
+  const lastWide = cx(empty(2) > 0 && "@2xl:col-span-2", ["@5xl:col-span-1", "@5xl:col-span-2", "@5xl:col-span-3"][empty(3)]);
+
   return (
     <>
       {active.length ? (
@@ -268,56 +277,17 @@ async function BusinessCards({ span }: { span: Span }) {
         </Title>
         {active.length ? (
           <ul className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
-            {active.map((b) => {
-              const lb = liveBySlug.get(b.slug);
-              const domain = b.sites[0]?.domain ?? (b.websiteUrl ? shortUrl(b.websiteUrl) : null);
-              const address = mainAddress(b);
-              const visits = traffic.get(b.id);
-              return (
-                <li key={b.slug}>
-                  <Link href={businessHref(b.slug)} className="shine lift group flex h-full flex-col rounded-2xl bg-paper p-5 hover:bg-mist">
-                    <span className="flex items-start justify-between gap-3">
-                      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full border border-hair text-sm font-bold">
-                        {initials(b.name)}
-                      </span>
-                      {address ? (
-                        <Suspense fallback={<SiteState state="checking" />}>
-                          <CardSite address={address} />
-                        </Suspense>
-                      ) : null}
-                    </span>
-                    <span className="mt-4 text-lg font-extrabold leading-tight tracking-[-0.02em]">{b.name}</span>
-                    {domain ? <span className="mt-0.5 truncate text-sm text-muted">{domain}</span> : null}
-                    <span className="mt-auto flex items-end gap-3 pt-5">
-                      <span className="min-w-0 flex-1 space-y-1.5">
-                        <Stat label={`Visitors, ${span} days`}>
-                          {visits ? (
-                            <>
-                              <CountUp value={visits.current.visitors} />
-                              <Sparkline values={visits.days.map((d) => d.visitors)} />
-                            </>
-                          ) : (
-                            <span className="font-semibold text-muted">—</span>
-                          )}
-                        </Stat>
-                        {lb ? (
-                          <Stat label="Leads, 30 days">
-                            <CountUp value={lb.last30.leads} />
-                            <Delta current={lb.last30.leads} previous={lb.previous30.leads} />
-                          </Stat>
-                        ) : null}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ink text-base text-paper transition-transform duration-200 group-hover:translate-x-0.5"
-                      >
-                        →
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
+            {cards.map((b, i) => (
+              <BusinessCard
+                key={b.slug}
+                business={b}
+                span={span}
+                visits={traffic.get(b.id)}
+                lead={liveBySlug.get(b.slug)}
+                featured={b === featured}
+                className={b === featured ? "@2xl:col-span-2" : i === cards.length - 1 ? lastWide : undefined}
+              />
+            ))}
           </ul>
         ) : (
           <EmptyState title="No active businesses." />
@@ -340,12 +310,77 @@ async function BusinessCards({ span }: { span: Span }) {
   );
 }
 
-/** A label over a number, on a business's card. */
-function Stat({ label, children }: { label: string; children: ReactNode }) {
+/** One business: its mark, name and website check, the period's visitors, and their shape along the bottom edge. `featured` is the wide black card. */
+function BusinessCard({
+  business: b,
+  span,
+  visits,
+  lead,
+  featured,
+  className,
+}: {
+  business: BusinessRecord;
+  span: Span;
+  visits: Traffic | undefined;
+  lead: { last30: { leads: number }; previous30: { leads: number } } | undefined;
+  featured: boolean;
+  className?: string;
+}) {
+  const domain = b.sites[0]?.domain ?? (b.websiteUrl ? shortUrl(b.websiteUrl) : null);
+  const address = mainAddress(b);
+  const soft = featured ? "text-white/70" : "text-muted";
   return (
-    <span className="block">
-      <span className="block truncate text-xs text-muted">{label}</span>
-      <span className="mt-0.5 flex min-h-6 min-w-0 items-center gap-2 font-bold tabular-nums">{children}</span>
-    </span>
+    <li className={className}>
+      <Link
+        href={businessHref(b.slug)}
+        className={cx("shine lift group flex h-full flex-col rounded-2xl p-5", featured ? "hero" : "bg-paper hover:bg-mist")}
+      >
+        <span className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className={cx("flex size-10 shrink-0 items-center justify-center rounded-full border text-sm font-bold", featured ? "border-white/25" : "border-hair")}
+          >
+            {initials(b.name)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={cx("block truncate font-extrabold leading-tight tracking-[-0.02em]", featured ? "text-2xl" : "text-lg")}>{b.name}</span>
+            {domain ? <span className={cx("block truncate text-sm", soft)}>{domain}</span> : null}
+          </span>
+          {address ? (
+            <Suspense fallback={<SiteState state="checking" dark={featured} />}>
+              <CardSite address={address} dark={featured} />
+            </Suspense>
+          ) : null}
+        </span>
+        <span className="mt-auto flex items-end justify-between gap-3 pt-6">
+          <span className="min-w-0">
+            <span className={cx("block text-xs", soft)}>Visitors, {span} days</span>
+            <span className="mt-1 flex items-center gap-2">
+              <span className={cx("font-extrabold tabular-nums tracking-[-0.03em]", featured ? "text-5xl" : "text-3xl")}>
+                {visits ? <CountUp value={visits.current.visitors} /> : "—"}
+              </span>
+              {visits ? <Delta current={visits.current.visitors} previous={visits.previous.visitors} days={span} className={featured ? "ring-1 ring-white/25" : undefined} /> : null}
+            </span>
+            {lead ? (
+              <span className={cx("mt-1.5 flex items-center gap-2 text-sm", soft)}>
+                <b className={cx("tabular-nums", featured ? "text-white" : "text-ink")}>{lead.last30.leads}</b> leads, 30 days
+                <Delta current={lead.last30.leads} previous={lead.previous30.leads} className={featured ? "ring-1 ring-white/25" : undefined} />
+              </span>
+            ) : null}
+          </span>
+          <span
+            aria-hidden="true"
+            className={cx(
+              "flex size-10 shrink-0 items-center justify-center rounded-xl text-base transition-transform duration-200 group-hover:translate-x-0.5",
+              featured ? "bg-white text-black" : "bg-ink text-paper",
+            )}
+          >
+            →
+          </span>
+        </span>
+        {/* Along the bottom edge; flat when nothing was counted. */}
+        <Sparkline values={visits?.days.map((d) => d.visitors) ?? Array<number>(span).fill(0)} className={cx("-mx-5 -mb-5 mt-4 w-[calc(100%+2.5rem)] max-w-none", featured ? "h-24" : "h-14")} />
+      </Link>
+    </li>
   );
 }
