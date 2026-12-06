@@ -325,7 +325,7 @@ export function AppShell({ children, userSlot, avatarSlot }: { children: ReactNo
         </button>
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-edge bg-silk/70 px-4 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-edge px-4 backdrop-blur-xl lg:hidden">
         <Link href="/" aria-label="JodyOS dashboard">
           <Wordmark />
         </Link>
@@ -368,8 +368,8 @@ export function AppShell({ children, userSlot, avatarSlot }: { children: ReactNo
       ) : null}
 
       <div className="transition-[padding] duration-500 ease-out-soft lg:pl-[17rem] lg:rail:pl-24">
-        {/* Equal side columns keep the pills in the middle. The bar is silk too, so it only shows as a blur when the page scrolls under it. */}
-        <header className="sticky top-0 z-20 hidden h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 bg-silk/60 px-6 backdrop-blur-xl lg:grid">
+        {/* Equal side columns keep the pills in the middle. No fill, so the silk shows through; only what scrolls under it blurs. */}
+        <header className="sticky top-0 z-20 hidden h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-6 backdrop-blur-xl lg:grid">
           <Suspense fallback={<TopNav activePath={null} />}>
             <ActiveTopNav />
           </Suspense>
