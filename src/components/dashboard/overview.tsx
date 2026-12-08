@@ -226,14 +226,11 @@ async function BusinessCards({ span }: { span: Span }) {
   const leads = active.flatMap((b) => liveBySlug.get(b.slug) ?? []);
   const leadsNow = total(leads.map((l) => l.last30.leads));
 
-  // The business with the most visitors leads on a wide black card; the rest keep their order.
+  // The business with the most visitors leads on the black card; the rest keep their order.
   const visitorsOf = (b: (typeof active)[number]) => traffic.get(b.id)?.current.visitors ?? 0;
   const top = active.length > 1 ? active.reduce((best, b) => (visitorsOf(b) > visitorsOf(best) ? b : best)) : null;
   const featured = top && visitorsOf(top) > 0 ? top : null;
   const cards = featured ? [featured, ...active.filter((b) => b !== featured)] : active;
-  // The last card takes up the empty places of its row, so every row ends full (the featured card is two wide).
-  const empty = (cols: number) => (cols - ((cards.length + (featured ? 1 : 0)) % cols)) % cols;
-  const lastWide = cx(empty(2) > 0 && "@2xl:col-span-2", ["@5xl:col-span-1", "@5xl:col-span-2", "@5xl:col-span-3"][empty(3)]);
 
   return (
     <>
@@ -276,17 +273,10 @@ async function BusinessCards({ span }: { span: Span }) {
           Your businesses
         </Title>
         {active.length ? (
-          <ul className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
+          // A stack: each card sticks under the top bar and the next one slides up over it; the edges above stay in sight.
+          <ul className="stagger flex flex-col gap-4 [--stack-top:4.5rem] lg:[--stack-top:5rem]">
             {cards.map((b, i) => (
-              <BusinessCard
-                key={b.slug}
-                business={b}
-                span={span}
-                visits={traffic.get(b.id)}
-                lead={liveBySlug.get(b.slug)}
-                featured={b === featured}
-                className={b === featured ? "@2xl:col-span-2" : i === cards.length - 1 ? lastWide : undefined}
-              />
+              <BusinessCard key={b.slug} business={b} span={span} visits={traffic.get(b.id)} lead={liveBySlug.get(b.slug)} featured={b === featured} index={i} />
             ))}
           </ul>
         ) : (
@@ -310,40 +300,43 @@ async function BusinessCards({ span }: { span: Span }) {
   );
 }
 
-/** One business: its mark, name and website check, the period's visitors, and their shape along the bottom edge. `featured` is the wide black card. */
+/** One business, full width: its mark, name and website check, the period's visitors, and their shape along the bottom edge. `featured` is the black card; `index` sets how far down it sticks. */
 function BusinessCard({
   business: b,
   span,
   visits,
   lead,
   featured,
-  className,
+  index,
 }: {
   business: BusinessRecord;
   span: Span;
   visits: Traffic | undefined;
   lead: { last30: { leads: number }; previous30: { leads: number } } | undefined;
   featured: boolean;
-  className?: string;
+  index: number;
 }) {
   const domain = b.sites[0]?.domain ?? (b.websiteUrl ? shortUrl(b.websiteUrl) : null);
   const address = mainAddress(b);
   const soft = featured ? "text-white/70" : "text-muted";
   return (
-    <li className={className}>
+    <li className="sticky" style={{ top: `calc(var(--stack-top) + ${index * 14}px)` }}>
       <Link
         href={businessHref(b.slug)}
-        className={cx("shine lift group flex h-full flex-col rounded-2xl p-5", featured ? "hero" : "bg-paper hover:bg-mist")}
+        className={cx(
+          "shine group flex min-h-64 flex-col rounded-3xl p-6 shadow-[0_-18px_40px_-24px_var(--color-shade)] ring-1 transition-colors duration-200 sm:p-8",
+          featured ? "hero ring-white/10" : "bg-paper ring-hair hover:bg-mist",
+        )}
       >
-        <span className="flex items-start gap-3">
+        <span className="flex items-start gap-4">
           <span
             aria-hidden="true"
-            className={cx("flex size-10 shrink-0 items-center justify-center rounded-full border text-sm font-bold", featured ? "border-white/25" : "border-hair")}
+            className={cx("flex size-12 shrink-0 items-center justify-center rounded-full border text-base font-bold", featured ? "border-white/25" : "border-hair")}
           >
             {initials(b.name)}
           </span>
           <span className="min-w-0 flex-1">
-            <span className={cx("block truncate font-extrabold leading-tight tracking-[-0.02em]", featured ? "text-2xl" : "text-lg")}>{b.name}</span>
+            <span className="block text-xl font-extrabold leading-tight tracking-[-0.02em] sm:text-3xl">{b.name}</span>
             {domain ? <span className={cx("block truncate text-sm", soft)}>{domain}</span> : null}
           </span>
           {address ? (
@@ -352,11 +345,11 @@ function BusinessCard({
             </Suspense>
           ) : null}
         </span>
-        <span className="mt-auto flex items-end justify-between gap-3 pt-6">
+        <span className="mt-auto flex items-end justify-between gap-4 pt-8">
           <span className="min-w-0">
             <span className={cx("block text-xs", soft)}>Visitors, {span} days</span>
             <span className="mt-1 flex items-center gap-2">
-              <span className={cx("font-extrabold tabular-nums tracking-[-0.03em]", featured ? "text-5xl" : "text-3xl")}>
+              <span className="text-5xl font-extrabold tabular-nums tracking-[-0.03em]">
                 {visits ? <CountUp value={visits.current.visitors} /> : "—"}
               </span>
               {visits ? <Delta current={visits.current.visitors} previous={visits.previous.visitors} days={span} className={featured ? "ring-1 ring-white/25" : undefined} /> : null}
@@ -371,7 +364,7 @@ function BusinessCard({
           <span
             aria-hidden="true"
             className={cx(
-              "flex size-10 shrink-0 items-center justify-center rounded-xl text-base transition-transform duration-200 group-hover:translate-x-0.5",
+              "flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg transition-transform duration-200 group-hover:translate-x-0.5",
               featured ? "bg-white text-black" : "bg-ink text-paper",
             )}
           >
@@ -379,7 +372,7 @@ function BusinessCard({
           </span>
         </span>
         {/* Along the bottom edge; flat when nothing was counted. */}
-        <Sparkline values={visits?.days.map((d) => d.visitors) ?? Array<number>(span).fill(0)} className={cx("-mx-5 -mb-5 mt-4 w-[calc(100%+2.5rem)] max-w-none", featured ? "h-24" : "h-14")} />
+        <Sparkline values={visits?.days.map((d) => d.visitors) ?? Array<number>(span).fill(0)} className="-mx-6 -mb-6 mt-5 h-20 w-[calc(100%+3rem)] max-w-none sm:-mx-8 sm:-mb-8 sm:w-[calc(100%+4rem)]" />
       </Link>
     </li>
   );
