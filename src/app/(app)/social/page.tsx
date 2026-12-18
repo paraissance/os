@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { after } from "next/server";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/current-user";
 import { BlotatoError, listChannels } from "@/lib/blotato";
 import { loadBook } from "@/lib/businesses";
 import { requestNow } from "@/lib/clock";
 import { envStatus } from "@/lib/env";
-import { dayKey, formatRelative } from "@/lib/format";
+import { dayKey } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
-import { STATS_DAYS, brandPosts, getSyncState, isRunning, isStale, linkedChannelOwners, listBrands, syncBlotato, type Brand } from "@/lib/social";
+import { STATS_DAYS, brandPosts, getSyncState, linkedChannelOwners, listBrands, type Brand } from "@/lib/social";
 import { channelKey, groupByDay, platformLabel, profileUrl, suggestChannels, totals, type PostRow } from "@/lib/social-model";
 import { CAMPAIGNS } from "@/lib/routines";
 import { BrandAccountsForm, RemoveBrandButton } from "@/components/social/brand-accounts-form";
+import { BrandBar, ConnectBlotato, Pill } from "@/components/social/brand-bar";
 import { RunCampaign } from "@/components/social/run-campaign";
-import { AutoRefresh, RefreshButton } from "@/components/social/refresh";
 import { Out, Rows, Title } from "@/components/dashboard/ui";
-import { Alert, Badge, PageHeader, Skeleton, buttonClass, cx, pillClass, pillTrack } from "@/components/ui/primitives";
+import { Alert, Badge, PageHeader, Skeleton, buttonClass, cx } from "@/components/ui/primitives";
 
 export const metadata: Metadata = { title: "Social Media" };
 
@@ -52,11 +51,6 @@ async function SocialBody({ searchParams }: { searchParams: PageProps<"/social">
 
   const now = requestNow();
   const [brands, state, { timezone }] = await Promise.all([listBrands(), getSyncState(), getSettings()]);
-  const running = isRunning(state, now);
-  const stale = isStale(state, now);
-  // Older than 10 minutes: refresh from Blotato after the page is sent; it reloads itself when done.
-  if (stale && !running) after(() => syncBlotato().then(() => undefined));
-  const working = running || stale;
 
   const add = first(sp.add);
   const adding = add !== undefined || !brands.length;
@@ -64,25 +58,11 @@ async function SocialBody({ searchParams }: { searchParams: PageProps<"/social">
 
   return (
     <div className="space-y-3">
-      <AutoRefresh active={working} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Brands" className={pillTrack}>
-          {brands.map((b) => (
-            <Pill key={b.business.id} href={`/social?b=${b.business.slug}`} active={!adding && b.business.id === current?.business.id}>
-              {b.business.name}
-            </Pill>
-          ))}
-          <Pill href="/social?add" active={adding && !add}>
-            + Add a brand
-          </Pill>
-        </nav>
-        <span className="flex flex-wrap items-center gap-3 text-sm text-muted">
-          {state.lastSyncAt ? <span>Updated {formatRelative(new Date(state.lastSyncAt), now)}</span> : null}
-          <RefreshButton busy={working} />
-        </span>
-      </div>
-      {state.lastError ? <Alert>The last refresh from Blotato didn&apos;t work: {state.lastError}</Alert> : null}
-
+      <BrandBar path="/social" brands={brands} current={adding ? null : (current ?? null)} state={state} now={now}>
+        <Pill href="/social?add" active={adding && !add}>
+          + Add a brand
+        </Pill>
+      </BrandBar>
       {adding ? (
         <Suspense fallback={<Skeleton className="h-96" />}>
           <Setup editSlug={add || null} brands={brands} />
@@ -90,25 +70,6 @@ async function SocialBody({ searchParams }: { searchParams: PageProps<"/social">
       ) : current ? (
         <BrandView brand={current} now={now} timeZone={timezone} waiting={!state.lastSyncAt} />
       ) : null}
-    </div>
-  );
-}
-
-function Pill({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
-  return (
-    <Link href={href} aria-current={active ? "page" : undefined} className={pillClass(active)}>
-      {children}
-    </Link>
-  );
-}
-
-function ConnectBlotato() {
-  return (
-    <div className="animate-rise rounded-3xl bg-wash p-6 sm:p-8">
-      <p className="text-2xl font-extrabold">Connect Blotato.</p>
-      <p className="mt-2 text-muted">
-        Add <code className="font-mono text-ink">BLOTATO_API_KEY</code> in Vercel, then redeploy.
-      </p>
     </div>
   );
 }

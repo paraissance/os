@@ -60,6 +60,16 @@ const NAV: { href: string; label: string; icon: ReactNode; also?: string[] }[] =
     ),
   },
   {
+    href: "/videos",
+    label: "Videos",
+    icon: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m10 9 5 3-5 3Z" />
+      </>
+    ),
+  },
+  {
     href: "/spending",
     label: "Spendings",
     icon: (
@@ -222,7 +232,7 @@ function ActiveNav(props: NavProps) {
 function TopNav({ activePath }: { activePath: string | null }) {
   return (
     <nav aria-label="Top" className={cx(pillRail, "col-start-2 hidden lg:rail:flex")}>
-      {NAV.slice(0, 6).map((item) => {
+      {NAV.slice(0, 7).map((item) => {
         const active = activePath !== null && isActive(activePath, item.href);
         return (
           // A little tighter on small laptops.
@@ -368,8 +378,8 @@ export function AppShell({ children, userSlot, avatarSlot }: { children: ReactNo
       ) : null}
 
       <div className="transition-[padding] duration-500 ease-out-soft lg:pl-[17rem] lg:rail:pl-24">
-        {/* Equal side columns keep the pills in the middle. No fill, so the silk shows through; only what scrolls under it blurs. */}
-        <header className="sticky top-0 z-20 hidden h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-6 backdrop-blur-xl lg:grid">
+        {/* Equal side columns keep the pills in the middle; on small laptops the right one keeps room for its buttons. No fill, so the silk shows through; only what scrolls under it blurs. */}
+        <header className="sticky top-0 z-20 hidden h-16 grid-cols-[minmax(0,1fr)_auto_1fr] items-center gap-4 px-6 backdrop-blur-xl lg:grid">
           <Suspense fallback={<TopNav activePath={null} />}>
             <ActiveTopNav />
           </Suspense>

@@ -121,11 +121,15 @@ export type BlotatoPost = {
   postTime: Date;
   text: string;
   mediaCount: number;
+  videoUrl: string | null;
   postUrl: string | null;
   errorMessage: string | null;
   metrics: ReturnType<typeof normalizeMetrics>;
   metricsAt: Date | null;
 };
+
+/** Blotato doesn't say what a file is; its address ends in the file's own extension. */
+const isVideoUrl = (url: string) => isHttpUrl(url) && /\.(mp4|mov|m4v|webm)$/i.test(new URL(url).pathname);
 
 export function toPost(raw: unknown): BlotatoPost | null {
   const p = postSchema.safeParse(raw);
@@ -145,6 +149,7 @@ export function toPost(raw: unknown): BlotatoPost | null {
     postTime: time,
     text: (data.text ?? "").slice(0, 10_000),
     mediaCount: data.mediaUrls?.length ?? 0,
+    videoUrl: data.mediaUrls?.find(isVideoUrl) ?? null,
     // Only real web links are kept, so nothing else can end up in an href.
     postUrl: data.state.postUrl && isHttpUrl(data.state.postUrl) ? data.state.postUrl : null,
     errorMessage: data.state.errorMessage ? data.state.errorMessage.slice(0, 1000) : null,

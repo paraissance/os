@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, lt, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, lt, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { fetchPosts as fetchFromBlotato, type BlotatoPost, type PostWindow } from "@/lib/blotato";
 import { getDb } from "@/lib/db";
 import { businesses, settings, socialAccounts, socialPosts } from "@/lib/db/schema";
@@ -174,6 +174,7 @@ export async function syncBlotato({
             postTime: sql`excluded.post_time`,
             text: sql`excluded.text`,
             mediaCount: sql`excluded.media_count`,
+            videoUrl: sql`excluded.video_url`,
             postUrl: sql`excluded.post_url`,
             errorMessage: sql`excluded.error_message`,
             // Keep the last numbers when Blotato hasn't fetched new ones.
@@ -235,6 +236,7 @@ const rowColumns = {
   errorMessage: socialPosts.errorMessage,
   metrics: socialPosts.metrics,
   mediaCount: socialPosts.mediaCount,
+  videoUrl: socialPosts.videoUrl,
 };
 
 /** The days the brand page sums up. */
@@ -251,5 +253,20 @@ export async function brandPosts(accounts: SocialAccount[], now: Date): Promise<
     db.select(rowColumns).from(socialPosts).where(and(mine, eq(socialPosts.status, "failed"), gte(socialPosts.postTime, since))).orderBy(desc(socialPosts.postTime)),
   ]);
   return { scheduled, published, failed };
+}
+
+/** The days of published videos the Videos page shows: what a full refresh copies. */
+export const VIDEO_DAYS = 30;
+
+/** A brand's posts with a video: what's scheduled, soonest first, and the last 30 days published, newest first. */
+export async function videoPosts(accounts: SocialAccount[], now: Date): Promise<{ scheduled: PostRow[]; published: PostRow[] }> {
+  const db = await getDb();
+  const mine = and(forAccounts(accounts), isNotNull(socialPosts.videoUrl));
+  const since = new Date(now.getTime() - VIDEO_DAYS * DAY);
+  const [scheduled, published] = await Promise.all([
+    db.select(rowColumns).from(socialPosts).where(and(mine, eq(socialPosts.status, "scheduled"), gte(socialPosts.postTime, now))).orderBy(asc(socialPosts.postTime)),
+    db.select(rowColumns).from(socialPosts).where(and(mine, eq(socialPosts.status, "published"), gte(socialPosts.postTime, since))).orderBy(desc(socialPosts.postTime)),
+  ]);
+  return { scheduled, published };
 }
 

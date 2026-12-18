@@ -146,7 +146,24 @@ export type PostRow = {
   errorMessage: string | null;
   metrics: PostMetrics | null;
   mediaCount: number;
+  videoUrl: string | null;
 };
+
+/** One video and everywhere it was (or will be) posted. */
+export type Video<T> = { url: string; posts: T[] };
+
+/** The same caption on the same day is one video sent to several platforms: Blotato stores a separate file for each. Keeps the order given. */
+export function groupVideos<T extends Pick<PostRow, "videoUrl" | "text" | "postTime">>(posts: T[], timeZone: string): Video<T>[] {
+  const videos = new Map<string, Video<T>>();
+  for (const p of posts) {
+    if (!p.videoUrl) continue;
+    const key = `${dayKey(p.postTime, timeZone)} ${p.text.trim() || p.videoUrl}`;
+    const video = videos.get(key);
+    if (video) video.posts.push(p);
+    else videos.set(key, { url: p.videoUrl, posts: [p] });
+  }
+  return [...videos.values()];
+}
 
 export type Totals = { posts: number; views: number; likes: number; comments: number; shares: number };
 

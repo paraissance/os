@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toPost } from "@/lib/blotato";
-import { channelKey, groupByDay, normalizeMetrics, parseChannelKey, profileUrl, suggestChannels, totals, type Channel } from "@/lib/social-model";
+import { channelKey, groupByDay, groupVideos, normalizeMetrics, parseChannelKey, profileUrl, suggestChannels, totals, type Channel } from "@/lib/social-model";
 
 const ch = (accountId: string, platform: string, name: string, handle: string | null = null, subaccountId = ""): Channel => ({ accountId, subaccountId, platform, name, handle });
 
@@ -74,6 +74,27 @@ describe("schedule", () => {
   });
 });
 
+describe("videos", () => {
+  const at = (iso: string, text: string, videoUrl: string | null) => ({ postTime: new Date(iso), text, videoUrl });
+
+  it("shows a video sent to several platforms once, and leaves posts without a video out", () => {
+    const posts = [
+      at("2026-10-17T16:06:00Z", "Tip one", "https://cdn.example/a.mp4"),
+      at("2026-10-17T16:02:00Z", "Tip one ", "https://cdn.example/b.mp4"), // the same video, stored again for another platform
+      at("2026-10-17T12:00:00Z", "A photo", null),
+      at("2026-10-16T16:00:00Z", "Tip one", "https://cdn.example/c.mp4"), // another day
+      at("2026-10-16T15:00:00Z", "", "https://cdn.example/d.mp4"),
+      at("2026-10-16T14:00:00Z", "", "https://cdn.example/e.mp4"), // no caption to match on
+    ];
+    expect(groupVideos(posts, "UTC").map((v) => [v.url.slice(-5), v.posts.length])).toEqual([
+      ["a.mp4", 2],
+      ["c.mp4", 1],
+      ["d.mp4", 1],
+      ["e.mp4", 1],
+    ]);
+  });
+});
+
 describe("reading Blotato posts", () => {
   const base = { id: "p1", postTime: "2026-10-15T10:00:00.000Z", platform: "instagram", text: "Hello", mediaUrls: ["https://cdn.example/a.jpg"], account: { id: 1, name: "ex" } };
 
@@ -86,6 +107,14 @@ describe("reading Blotato posts", () => {
     });
     expect(published).toMatchObject({ subaccountId: "9000001", accountName: "Example Leads", postUrl: "https://instagram.com/p/abc", metrics: { views: 12 } });
     expect(toPost({ ...base, state: { type: "failed", errorMessage: "Token expired" } })).toMatchObject({ status: "failed", errorMessage: "Token expired" });
+  });
+
+  it("finds the video among the files", () => {
+    const withMedia = (mediaUrls: string[] | null) => toPost({ ...base, mediaUrls, state: { type: "scheduled" } })?.videoUrl;
+    expect(withMedia(["https://cdn.example/cover.jpeg", "https://cdn.example/Clip.MP4?v=2"])).toBe("https://cdn.example/Clip.MP4?v=2");
+    expect(withMedia(["https://cdn.example/a.jpg"])).toBeNull();
+    expect(withMedia(["javascript:alert(1)//a.mp4", "not a link.mp4"])).toBeNull();
+    expect(withMedia(null)).toBeNull();
   });
 
   it("drops unsafe links and skips posts it can't read", () => {

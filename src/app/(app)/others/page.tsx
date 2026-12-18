@@ -7,7 +7,7 @@ import { Badge, PageHeader } from "@/components/ui/primitives";
 export const metadata: Metadata = { title: "Others" };
 
 /** Everything not in the main menu is one click away here. AI Command lives inside AI & Analytics. */
-const MAIN = new Set(["dashboard", "businesses", "websites", "social", "spending", "analytics", "command", "settings"]);
+const MAIN = new Set(["dashboard", "businesses", "websites", "social", "videos", "spending", "analytics", "command", "settings"]);
 const READY = MODULES.filter((m) => m.phase === 1 && !MAIN.has(m.id));
 const LATER = MODULES.filter((m) => m.phase > 1);
 

@@ -82,6 +82,15 @@ export const MODULES: ModuleDef[] = [
     ],
   },
   {
+    id: "videos",
+    label: "Videos",
+    href: "/videos",
+    group: "Business",
+    phase: 1,
+    summary: "Each brand's published and scheduled videos, playable, with their views and likes, from Blotato.",
+    planned: [],
+  },
+  {
     id: "spending",
     label: "Spendings",
     href: "/spending",
