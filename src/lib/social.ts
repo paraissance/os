@@ -175,6 +175,7 @@ export async function syncBlotato({
             text: sql`excluded.text`,
             mediaCount: sql`excluded.media_count`,
             videoUrl: sql`excluded.video_url`,
+            imageUrl: sql`excluded.image_url`,
             postUrl: sql`excluded.post_url`,
             errorMessage: sql`excluded.error_message`,
             // Keep the last numbers when Blotato hasn't fetched new ones.
@@ -237,6 +238,7 @@ const rowColumns = {
   metrics: socialPosts.metrics,
   mediaCount: socialPosts.mediaCount,
   videoUrl: socialPosts.videoUrl,
+  imageUrl: socialPosts.imageUrl,
 };
 
 /** The days the brand page sums up. */

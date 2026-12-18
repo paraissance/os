@@ -147,22 +147,23 @@ export type PostRow = {
   metrics: PostMetrics | null;
   mediaCount: number;
   videoUrl: string | null;
+  imageUrl: string | null;
 };
 
-/** One video and everywhere it was (or will be) posted. */
-export type Video<T> = { url: string; posts: T[] };
-
-/** The same caption on the same day is one video sent to several platforms: Blotato stores a separate file for each. Keeps the order given. */
-export function groupVideos<T extends Pick<PostRow, "videoUrl" | "text" | "postTime">>(posts: T[], timeZone: string): Video<T>[] {
-  const videos = new Map<string, Video<T>>();
+/**
+ * The same caption on the same day is one post sent to several platforms:
+ * Blotato stores a separate file for each. An account that used a caption
+ * twice that day (stories do) made two posts. Keeps the order given.
+ */
+export function groupPosts<T extends Pick<PostRow, "platform" | "accountName" | "postTime" | "text" | "videoUrl" | "imageUrl">>(posts: T[], timeZone: string): T[][] {
+  const groups: { key: string; posts: T[] }[] = [];
   for (const p of posts) {
-    if (!p.videoUrl) continue;
-    const key = `${dayKey(p.postTime, timeZone)} ${p.text.trim() || p.videoUrl}`;
-    const video = videos.get(key);
-    if (video) video.posts.push(p);
-    else videos.set(key, { url: p.videoUrl, posts: [p] });
+    const key = `${dayKey(p.postTime, timeZone)} ${p.videoUrl ? "video" : "post"} ${p.text.trim() || p.videoUrl || p.imageUrl}`;
+    const group = groups.find((g) => g.key === key && !g.posts.some((q) => q.platform === p.platform && q.accountName === p.accountName));
+    if (group) group.posts.push(p);
+    else groups.push({ key, posts: [p] });
   }
-  return [...videos.values()];
+  return groups.map((g) => g.posts);
 }
 
 export type Totals = { posts: number; views: number; likes: number; comments: number; shares: number };

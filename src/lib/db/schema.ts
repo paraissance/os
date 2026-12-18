@@ -319,6 +319,8 @@ export const socialPosts = pgTable(
     mediaCount: integer("media_count").notNull().default(0),
     // The post's video file in Blotato, when it has one: what the Videos page plays.
     videoUrl: text("video_url"),
+    // Its first picture, when it has no video.
+    imageUrl: text("image_url"),
     postUrl: text("post_url"),
     errorMessage: text("error_message"),
     metrics: jsonb("metrics").$type<PostMetrics>(),

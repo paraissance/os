@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toPost } from "@/lib/blotato";
-import { channelKey, groupByDay, groupVideos, normalizeMetrics, parseChannelKey, profileUrl, suggestChannels, totals, type Channel } from "@/lib/social-model";
+import { channelKey, groupByDay, groupPosts, normalizeMetrics, parseChannelKey, profileUrl, suggestChannels, totals, type Channel } from "@/lib/social-model";
 
 const ch = (accountId: string, platform: string, name: string, handle: string | null = null, subaccountId = ""): Channel => ({ accountId, subaccountId, platform, name, handle });
 
@@ -74,24 +74,30 @@ describe("schedule", () => {
   });
 });
 
-describe("videos", () => {
-  const at = (iso: string, text: string, videoUrl: string | null) => ({ postTime: new Date(iso), text, videoUrl });
+describe("post cards", () => {
+  const at = (id: string, platform: string, iso: string, text: string, file: string) => ({
+    id,
+    platform,
+    accountName: "@example",
+    postTime: new Date(iso),
+    text,
+    videoUrl: file.endsWith(".mp4") ? file : null,
+    imageUrl: file.endsWith(".png") ? file : null,
+  });
 
-  it("shows a video sent to several platforms once, and leaves posts without a video out", () => {
+  it("shows a post sent to several platforms once", () => {
     const posts = [
-      at("2026-10-17T16:06:00Z", "Tip one", "https://cdn.example/a.mp4"),
-      at("2026-10-17T16:02:00Z", "Tip one ", "https://cdn.example/b.mp4"), // the same video, stored again for another platform
-      at("2026-10-17T12:00:00Z", "A photo", null),
-      at("2026-10-16T16:00:00Z", "Tip one", "https://cdn.example/c.mp4"), // another day
-      at("2026-10-16T15:00:00Z", "", "https://cdn.example/d.mp4"),
-      at("2026-10-16T14:00:00Z", "", "https://cdn.example/e.mp4"), // no caption to match on
+      at("a", "instagram", "2026-10-17T16:06:00Z", "Tip one", "a.mp4"),
+      at("b", "tiktok", "2026-10-17T16:02:00Z", "Tip one ", "b.mp4"), // the same video, stored again for another platform
+      at("c", "linkedin", "2026-10-17T16:00:00Z", "Tip one", "c.png"), // a picture with the same words
+      at("d", "instagram", "2026-10-16T16:00:00Z", "Tip one", "d.mp4"), // another day
+      at("e", "instagram", "2026-10-16T15:00:00Z", " ", "e.png"),
+      at("f", "facebook", "2026-10-16T14:00:00Z", " ", "f.png"), // no caption to match on
+      at("g", "facebook", "2026-10-16T13:00:00Z", "Our story", "g.png"),
+      at("h", "facebook", "2026-10-16T12:00:00Z", "Our story", "h.png"), // the same account again: another story
+      at("i", "instagram", "2026-10-16T11:00:00Z", "Our story", "i.png"),
     ];
-    expect(groupVideos(posts, "UTC").map((v) => [v.url.slice(-5), v.posts.length])).toEqual([
-      ["a.mp4", 2],
-      ["c.mp4", 1],
-      ["d.mp4", 1],
-      ["e.mp4", 1],
-    ]);
+    expect(groupPosts(posts, "UTC").map((g) => g.map((p) => p.id).join(""))).toEqual(["ab", "c", "d", "e", "f", "gi", "h"]);
   });
 });
 
@@ -115,6 +121,13 @@ describe("reading Blotato posts", () => {
     expect(withMedia(["https://cdn.example/a.jpg"])).toBeNull();
     expect(withMedia(["javascript:alert(1)//a.mp4", "not a link.mp4"])).toBeNull();
     expect(withMedia(null)).toBeNull();
+  });
+
+  it("finds the first picture when there is no video", () => {
+    const withMedia = (mediaUrls: string[]) => toPost({ ...base, mediaUrls, state: { type: "scheduled" } })?.imageUrl;
+    expect(withMedia(["https://cdn.example/One.JPEG", "https://cdn.example/two.png"])).toBe("https://cdn.example/One.JPEG");
+    expect(withMedia(["https://cdn.example/cover.jpeg", "https://cdn.example/clip.mp4"])).toBeNull();
+    expect(withMedia(["javascript:alert(1)//a.png", "https://cdn.example/file.pdf"])).toBeNull();
   });
 
   it("drops unsafe links and skips posts it can't read", () => {

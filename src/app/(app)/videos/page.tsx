@@ -4,13 +4,13 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/current-user";
 import { requestNow } from "@/lib/clock";
 import { envStatus } from "@/lib/env";
-import { formatDateTime } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 import { VIDEO_DAYS, getSyncState, isRunning, isStale, listBrands, videoPosts } from "@/lib/social";
-import { groupVideos, platformLabel, totals, type PostRow, type Video } from "@/lib/social-model";
-import { HeroStats, LinkPills } from "@/components/dashboard/ui";
+import { groupPosts, totals } from "@/lib/social-model";
+import { HeroStats } from "@/components/dashboard/ui";
 import { BrandBar, ConnectBlotato, Pill } from "@/components/social/brand-bar";
-import { Badge, PageHeader, Skeleton, buttonClass, pillTrack } from "@/components/ui/primitives";
+import { PostGrid, cardLimit } from "@/components/social/post-grid";
+import { PageHeader, Skeleton, buttonClass, pillTrack } from "@/components/ui/primitives";
 
 export const metadata: Metadata = { title: "Videos" };
 
@@ -33,8 +33,6 @@ export default function VideosPage(props: PageProps<"/videos">) {
   );
 }
 
-/** Every card loads its video's first frame, so they come a few at a time. */
-const STEP = 12;
 const n = (v: number) => v.toLocaleString("en-US");
 
 async function VideosBody({ searchParams }: { searchParams: PageProps<"/videos">["searchParams"] }) {
@@ -54,13 +52,12 @@ async function VideosBody({ searchParams }: { searchParams: PageProps<"/videos">
   }
 
   const posts = await videoPosts(brand.accounts, now);
-  const published = groupVideos(posts.published, timezone);
-  const scheduled = groupVideos(posts.scheduled, timezone);
+  const published = groupPosts(posts.published, timezone);
+  const scheduled = groupPosts(posts.scheduled, timezone);
   const t = totals(posts.published);
 
   const upcoming = sp.show === "scheduled";
   const videos = upcoming ? scheduled : published;
-  const limit = Math.max(STEP, Number(sp.n) || 0);
   const here = `/videos?b=${brand.business.slug}`;
 
   return (
@@ -85,45 +82,10 @@ async function VideosBody({ searchParams }: { searchParams: PageProps<"/videos">
       </nav>
 
       {videos.length ? (
-        <ul className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 @5xl:grid-cols-4">
-          {videos.slice(0, limit).map((v) => (
-            <VideoCard key={v.posts[0].id} video={v} timeZone={timezone} />
-          ))}
-        </ul>
+        <PostGrid groups={videos} timeZone={timezone} limit={cardLimit(sp.n)} more={`${here}${upcoming ? "&show=scheduled" : ""}`} />
       ) : (
         <p className="rounded-3xl bg-wash px-6 py-5 text-muted">{isRunning(state, now) || isStale(state, now) ? "Getting the videos from Blotato…" : "No videos."}</p>
       )}
-      {videos.length > limit ? (
-        <Link href={`${here}${upcoming ? "&show=scheduled" : ""}&n=${limit + STEP}`} scroll={false} className={buttonClass("secondary")}>
-          Show more
-        </Link>
-      ) : null}
     </div>
-  );
-}
-
-/** One video, played in place, with every platform it went to. */
-function VideoCard({ video, timeZone }: { video: Video<PostRow>; timeZone: string }) {
-  const [first] = video.posts;
-  const t = totals(video.posts);
-  const links = video.posts.flatMap((p) => (p.postUrl ? [{ label: platformLabel(p.platform), url: p.postUrl }] : []));
-  return (
-    <li className="flex min-w-0 flex-col rounded-3xl bg-wash p-2">
-      {/* #t: iPhones show a blank box until a video is asked for a moment in it. */}
-      <video src={`${video.url}#t=0.1`} controls playsInline preload="metadata" aria-label={first.text.slice(0, 80) || "Video"} className="aspect-[9/16] w-full rounded-2xl bg-black" />
-      <div className="flex flex-1 flex-col gap-2 p-2">
-        <p className="text-xs tabular-nums text-muted">{formatDateTime(first.postTime, timeZone)}</p>
-        <p className="line-clamp-2 text-sm font-semibold">{first.text}</p>
-        {video.posts.some((p) => p.metrics) ? (
-          <p className="text-sm tabular-nums">
-            {n(t.views)} views · {n(t.likes)} likes
-          </p>
-        ) : null}
-        <div className="mt-auto flex flex-wrap gap-2">
-          {links.length ? <LinkPills links={links} /> : null}
-          {video.posts.map((p) => (p.postUrl ? null : <Badge key={p.id}>{platformLabel(p.platform)}</Badge>))}
-        </div>
-      </div>
-    </li>
   );
 }

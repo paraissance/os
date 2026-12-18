@@ -9,13 +9,14 @@ import { envStatus } from "@/lib/env";
 import { dayKey } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 import { STATS_DAYS, brandPosts, getSyncState, linkedChannelOwners, listBrands, type Brand } from "@/lib/social";
-import { channelKey, groupByDay, platformLabel, profileUrl, suggestChannels, totals, type PostRow } from "@/lib/social-model";
+import { channelKey, groupByDay, groupPosts, platformLabel, profileUrl, suggestChannels, totals } from "@/lib/social-model";
 import { CAMPAIGNS } from "@/lib/routines";
 import { BrandAccountsForm, RemoveBrandButton } from "@/components/social/brand-accounts-form";
 import { BrandBar, ConnectBlotato, Pill } from "@/components/social/brand-bar";
+import { PostGrid, cardLimit } from "@/components/social/post-grid";
 import { RunCampaign } from "@/components/social/run-campaign";
-import { Out, Rows, Title } from "@/components/dashboard/ui";
-import { Alert, Badge, PageHeader, Skeleton, buttonClass, cx } from "@/components/ui/primitives";
+import { Out, Title } from "@/components/dashboard/ui";
+import { Alert, PageHeader, Skeleton, buttonClass, cx } from "@/components/ui/primitives";
 
 export const metadata: Metadata = { title: "Social Media" };
 
@@ -24,9 +25,9 @@ export const maxDuration = 300;
 
 /**
  * Social Media: each linked brand's accounts, one day of its schedule and
- * the last 7 days' numbers, from JodyOS's copy of Blotato (refreshed in the
- * background). Anything more is a link to Blotato.
- * /social?b=<slug>; /social?add[=<slug>] links accounts.
+ * the last 7 days' numbers and posts, from JodyOS's copy of Blotato
+ * (refreshed in the background). Anything more is a link to Blotato.
+ * /social?b=<slug>&n=<how many published>; /social?add[=<slug>] links accounts.
  */
 export default function SocialPage(props: PageProps<"/social">) {
   return (
@@ -68,7 +69,7 @@ async function SocialBody({ searchParams }: { searchParams: PageProps<"/social">
           <Setup editSlug={add || null} brands={brands} />
         </Suspense>
       ) : current ? (
-        <BrandView brand={current} now={now} timeZone={timezone} waiting={!state.lastSyncAt} />
+        <BrandView brand={current} now={now} timeZone={timezone} waiting={!state.lastSyncAt} limit={cardLimit(sp.n)} />
       ) : null}
     </div>
   );
@@ -114,16 +115,6 @@ async function Setup({ editSlug, brands }: { editSlug: string | null; brands: Br
 
 /* ─── A brand ─────────────────────────────────────────────────────── */
 
-function when(d: Date, timeZone: string, withDay = true) {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    ...(withDay ? { weekday: "short", day: "numeric", month: "short" } : {}),
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(d);
-}
-
 /** "Wednesday 15 October" for a day key that is already in the owner's time zone. */
 function dayTitle(key: string) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${key}T12:00:00Z`));
@@ -131,9 +122,8 @@ function dayTitle(key: string) {
 
 /** Everything beyond today's schedule and the last 7 days lives in Blotato. */
 const BLOTATO_CALENDAR = "https://my.blotato.com/calendar";
-const LIST_LIMIT = 5;
 
-async function BrandView({ brand, now, timeZone, waiting }: { brand: Brand; now: Date; timeZone: string; waiting: boolean }) {
+async function BrandView({ brand, now, timeZone, waiting, limit }: { brand: Brand; now: Date; timeZone: string; waiting: boolean; limit: number }) {
   const { scheduled, published, failed } = await brandPosts(brand.accounts, now);
   const t = totals(published);
   const today = dayKey(now, timeZone);
@@ -176,7 +166,6 @@ async function BrandView({ brand, now, timeZone, waiting }: { brand: Brand; now:
 
       <section className="reveal pt-7">
         <Title
-          count={next?.posts.length}
           note={
             <Out href={BLOTATO_CALENDAR} className="font-semibold text-ink">
               Full calendar
@@ -186,11 +175,7 @@ async function BrandView({ brand, now, timeZone, waiting }: { brand: Brand; now:
           {!next || next.key === today ? "Scheduled today" : `Next up: ${dayTitle(next.key)}`}
         </Title>
         {next ? (
-          <Rows>
-            {next.posts.slice(0, LIST_LIMIT).map((p) => (
-              <PostItem key={p.id} post={p} timeZone={timeZone} timeOnly />
-            ))}
-          </Rows>
+          <PostGrid groups={groupPosts(next.posts, timeZone)} timeZone={timeZone} />
         ) : (
           <p className="rounded-3xl bg-wash px-6 py-5 text-muted">Nothing scheduled.</p>
         )}
@@ -198,12 +183,15 @@ async function BrandView({ brand, now, timeZone, waiting }: { brand: Brand; now:
 
       {failed.length ? (
         <section className="reveal pt-7">
-          <Title count={failed.length}>Failed</Title>
-          <Rows>
-            {failed.slice(0, LIST_LIMIT).map((p) => (
-              <PostItem key={p.id} post={p} timeZone={timeZone} />
-            ))}
-          </Rows>
+          <Title>Failed</Title>
+          <PostGrid groups={failed.map((p) => [p])} timeZone={timeZone} />
+        </section>
+      ) : null}
+
+      {published.length ? (
+        <section className="reveal pt-7">
+          <Title>Published</Title>
+          <PostGrid groups={groupPosts(published, timeZone)} timeZone={timeZone} limit={limit} more={`/social?b=${slug}`} />
         </section>
       ) : null}
     </article>
@@ -248,18 +236,5 @@ function Stat({ label, value, dark = false }: { label: string; value: number; da
         {short(value)}
       </p>
     </div>
-  );
-}
-
-function PostItem({ post, timeZone, timeOnly = false }: { post: PostRow; timeZone: string; timeOnly?: boolean }) {
-  return (
-    <li>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <Badge>{platformLabel(post.platform)}</Badge>
-        <span className="text-sm tabular-nums text-muted">{when(post.postTime, timeZone, !timeOnly)}</span>
-      </div>
-      <p className="mt-1.5 line-clamp-2 whitespace-pre-line text-[15px] leading-relaxed">{post.text || <span className="text-muted">(no text)</span>}</p>
-      {post.errorMessage ? <p className="mt-1.5 text-sm">{post.errorMessage}</p> : null}
-    </li>
   );
 }

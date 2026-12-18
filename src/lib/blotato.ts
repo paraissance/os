@@ -122,6 +122,7 @@ export type BlotatoPost = {
   text: string;
   mediaCount: number;
   videoUrl: string | null;
+  imageUrl: string | null;
   postUrl: string | null;
   errorMessage: string | null;
   metrics: ReturnType<typeof normalizeMetrics>;
@@ -129,7 +130,9 @@ export type BlotatoPost = {
 };
 
 /** Blotato doesn't say what a file is; its address ends in the file's own extension. */
-const isVideoUrl = (url: string) => isHttpUrl(url) && /\.(mp4|mov|m4v|webm)$/i.test(new URL(url).pathname);
+const endsIn = (extensions: RegExp) => (url: string) => isHttpUrl(url) && extensions.test(new URL(url).pathname);
+const isVideoUrl = endsIn(/\.(mp4|mov|m4v|webm)$/i);
+const isImageUrl = endsIn(/\.(jpe?g|png|webp|gif)$/i);
 
 export function toPost(raw: unknown): BlotatoPost | null {
   const p = postSchema.safeParse(raw);
@@ -139,6 +142,7 @@ export function toPost(raw: unknown): BlotatoPost | null {
   if (Number.isNaN(time.getTime())) return null;
   const latest = data.state.analytics?.latest;
   const metricsAt = latest?.fetchedAt ? new Date(latest.fetchedAt) : null;
+  const videoUrl = data.mediaUrls?.find(isVideoUrl) ?? null;
   return {
     id: data.id,
     accountId: data.account.id,
@@ -149,7 +153,8 @@ export function toPost(raw: unknown): BlotatoPost | null {
     postTime: time,
     text: (data.text ?? "").slice(0, 10_000),
     mediaCount: data.mediaUrls?.length ?? 0,
-    videoUrl: data.mediaUrls?.find(isVideoUrl) ?? null,
+    videoUrl,
+    imageUrl: videoUrl ? null : (data.mediaUrls?.find(isImageUrl) ?? null),
     // Only real web links are kept, so nothing else can end up in an href.
     postUrl: data.state.postUrl && isHttpUrl(data.state.postUrl) ? data.state.postUrl : null,
     errorMessage: data.state.errorMessage ? data.state.errorMessage.slice(0, 1000) : null,

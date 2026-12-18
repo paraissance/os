@@ -20,6 +20,7 @@ function post(id: string, over: Partial<BlotatoPost> = {}): BlotatoPost {
     text: `Post ${id}`,
     mediaCount: 0,
     videoUrl: null,
+    imageUrl: null,
     postUrl: null,
     errorMessage: null,
     metrics: { views: 10, likes: 1 },
@@ -77,7 +78,7 @@ describe("social media (database)", () => {
     );
 
     const blotato = fakeBlotato([
-      post("a"),
+      post("a", { imageUrl: "https://cdn.example/a.png" }),
       post("b", { accountId: "5", subaccountId: "9000001", platform: "facebook", accountName: "Example Leads", metrics: { views: 40 } }),
       post("c", { accountId: "5", subaccountId: "9000002", platform: "facebook" }), // the other brand's page
       post("d", { status: "scheduled", postTime: new Date(now.getTime() + 2 * DAY), videoUrl: "https://cdn.example/d.mp4" }),
@@ -97,7 +98,10 @@ describe("social media (database)", () => {
     const [leads] = await listBrands();
     const mine = await brandPosts(leads.accounts, now);
     expect(mine.scheduled.map((p) => p.id)).toEqual(["d"]);
-    expect(mine.published.map((p) => p.id).sort()).toEqual(["a", "b"]);
+    expect(mine.published.map((p) => [p.id, p.imageUrl]).sort()).toEqual([
+      ["a", "https://cdn.example/a.png"],
+      ["b", null],
+    ]);
     expect(mine.failed.map((p) => [p.id, p.errorMessage])).toEqual([["e", "Token expired"]]);
 
     const videos = await videoPosts(leads.accounts, now);
