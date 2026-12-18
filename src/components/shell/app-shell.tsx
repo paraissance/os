@@ -60,16 +60,6 @@ const NAV: { href: string; label: string; icon: ReactNode; also?: string[] }[] =
     ),
   },
   {
-    href: "/videos",
-    label: "Videos",
-    icon: (
-      <>
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="m10 9 5 3-5 3Z" />
-      </>
-    ),
-  },
-  {
     href: "/spending",
     label: "Spendings",
     icon: (

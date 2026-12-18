@@ -317,7 +317,7 @@ export const socialPosts = pgTable(
     postTime: timestamp("post_time", { withTimezone: true }).notNull(),
     text: text("text").notNull(),
     mediaCount: integer("media_count").notNull().default(0),
-    // The post's video file in Blotato, when it has one: what the Videos page plays.
+    // The post's video file in Blotato, when it has one: what its card plays.
     videoUrl: text("video_url"),
     // Its first picture, when it has no video.
     imageUrl: text("image_url"),

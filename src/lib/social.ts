@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, isNotNull, lt, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lt, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { fetchPosts as fetchFromBlotato, type BlotatoPost, type PostWindow } from "@/lib/blotato";
 import { getDb } from "@/lib/db";
 import { businesses, settings, socialAccounts, socialPosts } from "@/lib/db/schema";
@@ -244,31 +244,20 @@ const rowColumns = {
 /** The days the brand page sums up. */
 export const STATS_DAYS = 7;
 
-/** Everything the brand page sums up: what's scheduled, and the last 7 days published and failed. */
-export async function brandPosts(accounts: SocialAccount[], now: Date): Promise<{ scheduled: PostRow[]; published: PostRow[]; failed: PostRow[] }> {
+/** The days of published posts it shows: what a full refresh copies. */
+export const PUBLISHED_DAYS = 30;
+
+/** What the brand page shows: what's scheduled, the last 30 days published, and the last 7 days failed and published (`recent`, for the numbers). */
+export async function brandPosts(accounts: SocialAccount[], now: Date): Promise<{ scheduled: PostRow[]; published: PostRow[]; recent: PostRow[]; failed: PostRow[] }> {
   const db = await getDb();
   const since = new Date(now.getTime() - STATS_DAYS * DAY);
+  const publishedSince = new Date(now.getTime() - PUBLISHED_DAYS * DAY);
   const mine = forAccounts(accounts);
   const [scheduled, published, failed] = await Promise.all([
     db.select(rowColumns).from(socialPosts).where(and(mine, eq(socialPosts.status, "scheduled"), gte(socialPosts.postTime, now))).orderBy(asc(socialPosts.postTime)).limit(500),
-    db.select(rowColumns).from(socialPosts).where(and(mine, eq(socialPosts.status, "published"), gte(socialPosts.postTime, since))).orderBy(desc(socialPosts.postTime)),
+    db.select(rowColumns).from(socialPosts).where(and(mine, eq(socialPosts.status, "published"), gte(socialPosts.postTime, publishedSince))).orderBy(desc(socialPosts.postTime)),
     db.select(rowColumns).from(socialPosts).where(and(mine, eq(socialPosts.status, "failed"), gte(socialPosts.postTime, since))).orderBy(desc(socialPosts.postTime)),
   ]);
-  return { scheduled, published, failed };
-}
-
-/** The days of published videos the Videos page shows: what a full refresh copies. */
-export const VIDEO_DAYS = 30;
-
-/** A brand's posts with a video: what's scheduled, soonest first, and the last 30 days published, newest first. */
-export async function videoPosts(accounts: SocialAccount[], now: Date): Promise<{ scheduled: PostRow[]; published: PostRow[] }> {
-  const db = await getDb();
-  const mine = and(forAccounts(accounts), isNotNull(socialPosts.videoUrl));
-  const since = new Date(now.getTime() - VIDEO_DAYS * DAY);
-  const [scheduled, published] = await Promise.all([
-    db.select(rowColumns).from(socialPosts).where(and(mine, eq(socialPosts.status, "scheduled"), gte(socialPosts.postTime, now))).orderBy(asc(socialPosts.postTime)),
-    db.select(rowColumns).from(socialPosts).where(and(mine, eq(socialPosts.status, "published"), gte(socialPosts.postTime, since))).orderBy(desc(socialPosts.postTime)),
-  ]);
-  return { scheduled, published };
+  return { scheduled, published, recent: published.filter((p) => p.postTime >= since), failed };
 }
 

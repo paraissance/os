@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { BlotatoPost, PostWindow } from "@/lib/blotato";
 import { businesses, socialPosts } from "@/lib/db/schema";
-import { brandPosts, getSyncState, isRunning, isStale, listBrands, setBrandAccounts, syncBlotato, syncWindows, videoPosts } from "@/lib/social";
+import { brandPosts, getSyncState, isRunning, isStale, listBrands, setBrandAccounts, syncBlotato, syncWindows } from "@/lib/social";
 import type { Channel } from "@/lib/social-model";
 import { useTestDatabase } from "./helpers/db";
 
@@ -83,7 +83,7 @@ describe("social media (database)", () => {
       post("c", { accountId: "5", subaccountId: "9000002", platform: "facebook" }), // the other brand's page
       post("d", { status: "scheduled", postTime: new Date(now.getTime() + 2 * DAY), videoUrl: "https://cdn.example/d.mp4" }),
       post("e", { status: "failed", errorMessage: "Token expired", metrics: null }),
-      post("g", { postTime: new Date(now.getTime() - 10 * DAY), videoUrl: "https://cdn.example/g.mp4" }), // kept, but older than the page's 7 days
+      post("g", { postTime: new Date(now.getTime() - 10 * DAY), videoUrl: "https://cdn.example/g.mp4" }), // shown, but older than the 7 days the numbers cover
       post("old", { postTime: new Date(now.getTime() - 40 * DAY) }), // outside every window
     ]);
     const result = await syncBlotato({ now, fetchPosts: blotato.fetchPosts });
@@ -98,15 +98,13 @@ describe("social media (database)", () => {
     const [leads] = await listBrands();
     const mine = await brandPosts(leads.accounts, now);
     expect(mine.scheduled.map((p) => p.id)).toEqual(["d"]);
-    expect(mine.published.map((p) => [p.id, p.imageUrl]).sort()).toEqual([
-      ["a", "https://cdn.example/a.png"],
-      ["b", null],
+    expect(mine.published.map((p) => [p.id, p.imageUrl, p.videoUrl]).sort()).toEqual([
+      ["a", "https://cdn.example/a.png", null],
+      ["b", null, null],
+      ["g", null, "https://cdn.example/g.mp4"],
     ]);
+    expect(mine.recent.map((p) => p.id).sort()).toEqual(["a", "b"]); // the numbers stay at 7 days
     expect(mine.failed.map((p) => [p.id, p.errorMessage])).toEqual([["e", "Token expired"]]);
-
-    const videos = await videoPosts(leads.accounts, now);
-    expect(videos.scheduled.map((p) => [p.id, p.videoUrl])).toEqual([["d", "https://cdn.example/d.mp4"]]);
-    expect(videos.published.map((p) => p.id)).toEqual(["g"]); // up to 30 days old, and only posts with a video
   });
 
   it("keeps old numbers when Blotato has none, and drops what is no longer scheduled", async () => {

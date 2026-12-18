@@ -90,7 +90,7 @@ export function listIntegrations(): Integration[] {
       name: "Blotato",
       category: "Social",
       phase: 1,
-      description: "Social Media and Videos pages: each brand's accounts, scheduled and published posts and videos, and their numbers. Read-only; posting from JodyOS comes later.",
+      description: "Social Media page: each brand's accounts, scheduled and published posts and videos, and their numbers. Read-only; posting from JodyOS comes later.",
       status: env.blotato ? "connected" : "not_configured",
       envVars: ["BLOTATO_API_KEY"],
       setup: "In Blotato: Settings → API → copy the key. In Vercel add it as BLOTATO_API_KEY and redeploy.",

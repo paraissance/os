@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
       // "Brands" was renamed "Businesses".
       { source: "/brands", destination: "/businesses", permanent: true },
       { source: "/brands/:slug", destination: "/?b=:slug", permanent: true },
+      // Videos moved into Social Media.
+      { source: "/videos", destination: "/social", permanent: false },
       // Each business lives in its own dashboard tab ("new" and "import" are real pages).
       { source: "/businesses/:slug((?!new$|import$)[a-z0-9-]+)", destination: "/?b=:slug", permanent: false },
     ];

@@ -75,20 +75,11 @@ export const MODULES: ModuleDef[] = [
     href: "/social",
     group: "Business",
     phase: 1,
-    summary: "Each brand's social accounts, calendar, posts and numbers, from Blotato. Creating and scheduling posts from JodyOS comes later.",
+    summary: "Each brand's social accounts, calendar, posts, videos and numbers, from Blotato. Creating and scheduling posts from JodyOS comes later.",
     planned: [
       "Create, schedule and reschedule posts from JodyOS (Phase 3)",
       "Comments and direct messages in one place (Phase 3)",
     ],
-  },
-  {
-    id: "videos",
-    label: "Videos",
-    href: "/videos",
-    group: "Business",
-    phase: 1,
-    summary: "Each brand's published and scheduled videos, playable, with their views and likes, from Blotato.",
-    planned: [],
   },
   {
     id: "spending",

@@ -8,7 +8,7 @@ import { requestNow } from "@/lib/clock";
 import { envStatus } from "@/lib/env";
 import { dayKey } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
-import { STATS_DAYS, brandPosts, getSyncState, linkedChannelOwners, listBrands, type Brand } from "@/lib/social";
+import { PUBLISHED_DAYS, STATS_DAYS, brandPosts, getSyncState, linkedChannelOwners, listBrands, type Brand } from "@/lib/social";
 import { channelKey, groupByDay, groupPosts, platformLabel, profileUrl, suggestChannels, totals } from "@/lib/social-model";
 import { CAMPAIGNS } from "@/lib/routines";
 import { BrandAccountsForm, RemoveBrandButton } from "@/components/social/brand-accounts-form";
@@ -24,9 +24,9 @@ export const metadata: Metadata = { title: "Social Media" };
 export const maxDuration = 300;
 
 /**
- * Social Media: each linked brand's accounts, one day of its schedule and
- * the last 7 days' numbers and posts, from JodyOS's copy of Blotato
- * (refreshed in the background). Anything more is a link to Blotato.
+ * Social Media: each linked brand's accounts, one day of its schedule, the
+ * last 7 days' numbers and the last 30 days' posts and videos, from JodyOS's
+ * copy of Blotato (refreshed in the background). Anything more is a link to Blotato.
  * /social?b=<slug>&n=<how many published>; /social?add[=<slug>] links accounts.
  */
 export default function SocialPage(props: PageProps<"/social">) {
@@ -59,7 +59,7 @@ async function SocialBody({ searchParams }: { searchParams: PageProps<"/social">
 
   return (
     <div className="space-y-3">
-      <BrandBar path="/social" brands={brands} current={adding ? null : (current ?? null)} state={state} now={now}>
+      <BrandBar brands={brands} current={adding ? null : (current ?? null)} state={state} now={now}>
         <Pill href="/social?add" active={adding && !add}>
           + Add a brand
         </Pill>
@@ -120,12 +120,12 @@ function dayTitle(key: string) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${key}T12:00:00Z`));
 }
 
-/** Everything beyond today's schedule and the last 7 days lives in Blotato. */
+/** Everything beyond today's schedule and the last 30 days lives in Blotato. */
 const BLOTATO_CALENDAR = "https://my.blotato.com/calendar";
 
 async function BrandView({ brand, now, timeZone, waiting, limit }: { brand: Brand; now: Date; timeZone: string; waiting: boolean; limit: number }) {
-  const { scheduled, published, failed } = await brandPosts(brand.accounts, now);
-  const t = totals(published);
+  const { scheduled, published, recent, failed } = await brandPosts(brand.accounts, now);
+  const t = totals(recent);
   const today = dayKey(now, timeZone);
   // One day only: today's posts, or the next day that has some.
   const next = groupByDay(scheduled, timeZone)[0] ?? null;
@@ -190,7 +190,7 @@ async function BrandView({ brand, now, timeZone, waiting, limit }: { brand: Bran
 
       {published.length ? (
         <section className="reveal pt-7">
-          <Title>Published</Title>
+          <Title note={`Last ${PUBLISHED_DAYS} days`}>Published</Title>
           <PostGrid groups={groupPosts(published, timeZone)} timeZone={timeZone} limit={limit} more={`/social?b=${slug}`} />
         </section>
       ) : null}

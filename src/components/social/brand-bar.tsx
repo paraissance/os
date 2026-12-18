@@ -15,12 +15,12 @@ export function Pill({ href, active, children }: { href: string; active: boolean
 }
 
 /**
- * The top of the pages that show JodyOS's copy of Blotato: a pill per brand,
- * how old the copy is and Refresh. Older than 10 minutes, it refreshes after
- * the page is sent, and the page reloads itself when that's done. Pages using
- * it need `maxDuration`: a refresh can take a minute.
+ * The top of the Social Media page: a pill per brand, how old JodyOS's copy of
+ * Blotato is and Refresh. Older than 10 minutes, it refreshes after the page
+ * is sent, and the page reloads itself when that's done. The page needs
+ * `maxDuration`: a refresh can take a minute.
  */
-export function BrandBar({ path, brands, current, state, now, children }: { path: string; brands: Brand[]; current: Brand | null; state: SyncState; now: Date; children?: ReactNode }) {
+export function BrandBar({ brands, current, state, now, children }: { brands: Brand[]; current: Brand | null; state: SyncState; now: Date; children?: ReactNode }) {
   const running = isRunning(state, now);
   const stale = isStale(state, now);
   if (stale && !running) after(() => syncBlotato().then(() => undefined));
@@ -32,7 +32,7 @@ export function BrandBar({ path, brands, current, state, now, children }: { path
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Brands" className={pillTrack}>
           {brands.map((b) => (
-            <Pill key={b.business.id} href={`${path}?b=${b.business.slug}`} active={b.business.id === current?.business.id}>
+            <Pill key={b.business.id} href={`/social?b=${b.business.slug}`} active={b.business.id === current?.business.id}>
               {b.business.name}
             </Pill>
           ))}
