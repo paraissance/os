@@ -60,6 +60,17 @@ const NAV: { href: string; label: string; icon: ReactNode; also?: string[] }[] =
     ),
   },
   {
+    href: "/scorecards",
+    label: "Scorecards",
+    icon: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="5" />
+        <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+      </>
+    ),
+  },
+  {
     href: "/spending",
     label: "Spendings",
     icon: (
@@ -221,8 +232,9 @@ function ActiveNav(props: NavProps) {
  */
 function TopNav({ activePath }: { activePath: string | null }) {
   return (
-    <nav aria-label="Top" className={cx(pillRail, "col-start-2 hidden lg:rail:flex")}>
-      {NAV.slice(0, 7).map((item) => {
+    // The last one, Others, waits for a window wide enough for all eight; the rail has it anyway.
+    <nav aria-label="Top" className={cx(pillRail, "col-start-2 hidden lg:rail:flex max-xl:[&>:last-child]:hidden")}>
+      {NAV.slice(0, 8).map((item) => {
         const active = activePath !== null && isActive(activePath, item.href);
         return (
           // A little tighter on small laptops.

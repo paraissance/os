@@ -82,6 +82,19 @@ export const MODULES: ModuleDef[] = [
     ],
   },
   {
+    id: "scorecards",
+    label: "Scorecards",
+    href: "/scorecards",
+    group: "Business",
+    phase: 1,
+    summary: "The Investor Agent webinar week by week: registrations, attendance and sales against the goal, live from WebinarJam and Kajabi.",
+    planned: [
+      "Opt-ins from each Live, member onboarding and retention",
+      "Ad spend to lead to sale, by business",
+      "Partners and affiliates, and one timeline per client",
+    ],
+  },
+  {
     id: "spending",
     label: "Spendings",
     href: "/spending",

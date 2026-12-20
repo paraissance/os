@@ -130,6 +130,27 @@ export function listIntegrations(): Integration[] {
         "In Meta Business Settings → Users → System users: add one, give it the ad accounts (View performance), and generate a token with ads_read. In Vercel add it as META_ADS_TOKEN, and META_AD_ACCOUNTS as business-short-name=ad-account-id pairs separated by commas. Redeploy.",
     },
     {
+      id: "webinarjam",
+      name: "WebinarJam",
+      category: "Analytics",
+      phase: 1,
+      description: "Scorecards page: how many registered for the webinar and how many came, week by week. Read-only.",
+      status: env.webinarJam ? "connected" : "not_configured",
+      envVars: ["WEBINARJAM_API_KEY"],
+      setup: "Ask WebinarJam for API access (their help page has the request form). When they send the key, add it in Vercel as WEBINARJAM_API_KEY and redeploy.",
+    },
+    {
+      id: "kajabi",
+      name: "Kajabi",
+      category: "Analytics",
+      phase: 1,
+      description: "Scorecards page: paid sales of the offers you choose, week by week. Read-only.",
+      status: env.kajabi ? "connected" : "not_configured",
+      envVars: ["KAJABI_CLIENT_ID", "KAJABI_CLIENT_SECRET"],
+      setup:
+        "In the Kajabi Admin Portal → User API Keys, create a key that can only view offers, purchases and transactions. In Vercel add its client id as KAJABI_CLIENT_ID and its secret as KAJABI_CLIENT_SECRET, and redeploy.",
+    },
+    {
       id: "ga4",
       name: "Google Analytics 4",
       category: "Analytics",

@@ -59,6 +59,10 @@ Every business is stored in JodyOS's own database and edited in JodyOS (`/busine
 
 When `META_ADS_TOKEN` (a Meta system user token with `ads_read`) and `META_AD_ACCOUNTS` (`business-short-name=ad-account-id, …`) are set, a business with ad accounts gets a Facebook ads panel under its website traffic: the same 7 days (or 30, switched there) per campaign, from spend to link clicks, site visits (landing page views) and conversions (the site's Meta Pixel events, plus Facebook form leads). Read live from the Marketing API (`src/lib/meta-ads.ts`); the counting rules are pure and tested (`src/lib/meta-ads-model.ts`).
 
+### Scorecards
+
+`/scorecards` shows the Investor Agent webinar week by week: registrations and attendance from WebinarJam (by the week of the live session), and sales from Kajabi against a goal of 1 to 2 a week. Which webinar and which offers count is chosen on the page and kept in `settings` (`scorecard.investor_agent`). Both services are read live (`src/lib/webinarjam.ts`, `src/lib/kajabi.ts`) and either works without the other. A sale is a new purchase of a chosen offer with money left on it after refunds, because Kajabi also lists free grants and 100%-off orders as purchases; that rule and the weeks are pure and tested (`src/lib/scorecard-model.ts`). No names or emails are stored.
+
 ### Live numbers (optional): OS Analytics
 
 When `OS_ANALYTICS_URL` and `OS_ANALYTICS_KEY` are set, the OS Analytics WordPress plugin (1.3.0+) adds live numbers on top, matched by slug: leads, pipeline, funnel, appointments, social, posts, campaigns and tasks. Businesses then also get Marketing and Leads sections, and "needs attention" adds lead drops, overdue tasks and failed posts. Without it, everything else works.

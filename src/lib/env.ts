@@ -95,6 +95,22 @@ const schema = z.object({
     .refine((v) => v === undefined || AD_ACCOUNTS_FORMAT.test(v), {
       message: "META_AD_ACCOUNTS must be business-short-name=ad-account-id pairs, separated by commas",
     }),
+  // Scorecards, read-only: a Kajabi API key (its id and secret) and a WebinarJam API key.
+  KAJABI_CLIENT_ID: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  KAJABI_CLIENT_SECRET: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  WEBINARJAM_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   // Email (Resend): sends the 6-digit sign-in codes. EMAIL_FROM is a sender
   // on a domain verified in Resend, like "JodyOS <login@example.com>".
   RESEND_API_KEY: z
@@ -167,5 +183,7 @@ export function envStatus() {
     siteRoutine: Boolean(e.SITE_ROUTINE_ID && e.SITE_ROUTINE_TOKEN),
     campaignRoutine: Boolean(e.CAMPAIGN_ROUTINE_ID && e.CAMPAIGN_ROUTINE_TOKEN),
     metaAds: Boolean(e.META_ADS_TOKEN && e.META_AD_ACCOUNTS),
+    kajabi: Boolean(e.KAJABI_CLIENT_ID && e.KAJABI_CLIENT_SECRET),
+    webinarJam: Boolean(e.WEBINARJAM_API_KEY),
   };
 }
